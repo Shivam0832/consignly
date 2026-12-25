@@ -33,7 +33,7 @@ export default function Landing() {
           {DEMO_PAUSED ? (
             <>
               <div className="notice notice-tape" role="status" style={{ marginTop: 24 }}>
-                <span className="grow">The live demo is paused: its free API hours are used up for now. The code and screenshots are on GitHub.</span>
+                <span className="grow">The live demo is paused: its API is switched off for now. The code and screenshots are on GitHub.</span>
               </div>
               <div className="hero-actions">
                 <a href={REPO_URL} className="btn btn-primary btn-lg">View the code</a>

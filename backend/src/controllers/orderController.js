@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const { sequelize, Order, User, Zone, TrackingHistory } = require("../models");
 const { calculateCharge, RateEngineError } = require("../utils/rateEngine");
 const { findBestAgent } = require("../utils/assignment");
+const { waitUntil } = require("@vercel/functions");
 const { orderStatusChanged } = require("../utils/notify");
 const { HttpError } = require("../utils/asyncHandler");
 const {
@@ -64,9 +65,12 @@ function notifyCustomer(order) {
   // Snapshot now: the same order object may move on (e.g. PLACED -> ASSIGNED)
   // before the background lookup below resolves.
   const snapshot = order.get({ plain: true });
-  User.findByPk(snapshot.customerId)
+  const sending = User.findByPk(snapshot.customerId)
     .then((customer) => customer && orderStatusChanged(snapshot, customer))
     .catch((err) => console.error("[NOTIFY] failed for order", order.orderNumber, err.message));
+  // Vercel pauses a function once it has replied; this keeps it awake until
+  // the notification is done. Elsewhere it does nothing.
+  waitUntil(sending);
 }
 
 async function findOrderOr404(id) {

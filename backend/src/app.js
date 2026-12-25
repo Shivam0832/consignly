@@ -13,7 +13,7 @@ const trackRoutes = require("./routes/track.routes");
 const app = express();
 
 app.disable("x-powered-by");
-app.set("trust proxy", 1); // Render/Railway sit behind one proxy hop; needed for correct client IPs in the rate limiter
+app.set("trust proxy", 1); // Vercel/Render/Railway sit behind one proxy hop; needed for correct client IPs in the rate limiter
 app.use(helmet());
 
 // CORS: lock to the deployed frontend(s) when CORS_ORIGIN is set
@@ -22,7 +22,9 @@ const allowedOrigins = (process.env.CORS_ORIGIN || "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
-app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : undefined));
+// On Vercel the site and API share one address, so other origins are not allowed.
+const openOrigin = process.env.VERCEL ? { origin: false } : undefined;
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : openOrigin));
 
 app.use(express.json({ limit: "100kb" }));
 

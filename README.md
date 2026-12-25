@@ -14,7 +14,7 @@ A full-stack delivery platform with separate customer, agent and admin consoles.
 - Order changes and their history entry saved in one database transaction
 - API tests run on every push
 
-> **Live demo:** the [home page](https://consignly.vercel.app) is up. Signing in, booking and tracking are paused because the API has used its free hosting hours. The full app runs locally with the steps below.
+> **Live demo:** [consignly.vercel.app](https://consignly.vercel.app). If it says the demo is paused, the full app still runs locally with the steps below.
 
 ## Screenshots
 
@@ -41,7 +41,7 @@ more depth.
 
 ## Quick start (local)
 
-Requirements: Node.js 20.19+ (or 22.12+), npm. No external services required — SQLite and
+Requirements: Node.js 22.12+, npm. No external services required — SQLite and
 console-logged notifications work out of the box.
 
 ### Backend
@@ -85,18 +85,36 @@ auto-assignment "widen search" fallback described in SYSTEM_DESIGN.md).
 
 ---
 
-## Deploying (Render / Railway / Vercel or similar)
+## Deploying on Vercel
 
-The app is two independently-deployable services.
-### Pausing and restoring the hosted demo
+The site and the API run in one Vercel project, on one address. The API is a single Vercel
+Function (`frontend/api/index.js`) that loads the Express app from `backend/`.
 
-Production builds of the frontend show the home page and a "demo is paused" screen unless
-`VITE_BACKEND_ONLINE=true` is set. To bring the full demo back: start the API, set
-`VITE_BACKEND_ONLINE=true` and `VITE_API_URL` in the frontend host, and redeploy.
+1. Import this repo in Vercel and set **Root Directory** to `frontend`.
+2. Under **Storage**, create a Neon Postgres database and connect it to the project. This adds
+   `DATABASE_URL`. Pick the region closest to the one your functions run in.
+3. Under **Settings > Environment Variables**, add these for Production:
+   - `JWT_SECRET`: a long random string, 32 characters or more (`openssl rand -hex 32`)
+   - `SEED_PASSWORD`: a private password for the demo logins, 8 characters or more
+4. Redeploy.
+
+Each production build creates any missing tables and refreshes the demo data; orders are kept.
+Until all three settings exist, and on preview deployments, the site shows its home page and a
+"demo is paused" screen. The build log lists what is missing. To pause the demo again, remove one
+of the settings and redeploy.
+
+Good to know:
+
+- Login and tracking limits are counted in memory, so they apply per running copy of the function.
+- Changing a table's columns needs a migration; the build only creates tables that don't exist.
 
 Suggested demo flow: log in as the customer and place an order (pickup `110001`, drop `560001`),
 log in as the admin and auto-assign it, log in as the assigned agent and move it through to
 Delivered, then open it again as the customer to see the full timeline.
+
+## Deploying the API separately (optional)
+
+The API is also a normal Node.js server, so it can run on Render, Railway or similar.
 
 ### Backend (Render / Railway)
 

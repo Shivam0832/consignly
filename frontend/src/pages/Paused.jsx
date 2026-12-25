@@ -12,8 +12,8 @@ export default function Paused() {
       <main className="track-page">
         <h1 style={{ fontSize: "clamp(28px, 4vw, 40px)" }}>The live demo is paused</h1>
         <p className="muted" style={{ marginTop: 12, maxWidth: "58ch" }}>
-          Consignly is a portfolio project. Its API has used up its free hosting hours, so signing in, booking
-          and tracking are switched off for now. The code is all public, and the full app runs on your
+          Consignly is a portfolio project. Its API is switched off for now, so signing in, booking and
+          tracking don't work here. The code is all public, and the full app runs on your
           own computer in a few minutes.
         </p>
         <div className="hero-actions">
