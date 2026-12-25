@@ -2,7 +2,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { homeFor } from "./components/nav";
 
+import { DEMO_PAUSED } from "./config";
 import Landing from "./pages/Landing";
+import Paused from "./pages/Paused";
 import Track from "./pages/Track";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -39,6 +41,15 @@ function RoleRoute({ roles, children }) {
 export default function App() {
   const { user, loading } = useAuth();
   const guestOnly = (el) => (loading ? <Loader /> : user ? <Navigate to={homeFor(user.role)} replace /> : el);
+
+  if (DEMO_PAUSED) {
+    return (
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="*" element={<Paused />} />
+      </Routes>
+    );
+  }
 
   return (
     <Routes>

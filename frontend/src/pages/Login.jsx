@@ -19,12 +19,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function signIn(e, creds) {
-    e?.preventDefault();
+  async function signIn(e) {
+    e.preventDefault();
     setError("");
     setBusy(true);
     try {
-      const user = await login(creds?.email ?? email, creds?.password ?? password);
+      const user = await login(email, password);
       navigate(homeFor(user.role));
     } catch (err) {
       setError(err.message);
@@ -57,10 +57,10 @@ export default function Login() {
       </p>
 
       <div className="demo">
-        <div className="label">Try the demo in one click</div>
+        <div className="label">Demo accounts</div>
         <div className="demo-list">
           {DEMO.map((d) => (
-            <button key={d.email} type="button" disabled={busy} onClick={(e) => signIn(e, { email: d.email, password: "password123" })}>
+            <button key={d.email} type="button" disabled={busy} onClick={() => { setEmail(d.email); document.getElementById("login-pass")?.focus(); }}>
               <strong>{d.role}</strong>
               <span>{d.what}</span>
             </button>

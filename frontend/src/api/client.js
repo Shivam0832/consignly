@@ -1,7 +1,9 @@
 // Centralized fetch wrapper. In dev, Vite proxies "/api" to the backend
-// (see vite.config.js). In production, set VITE_API_URL to the deployed
-// backend's URL (e.g. https://your-api.onrender.com) at build time.
-const BASE = import.meta.env.VITE_API_URL || "";
+// (see vite.config.js). On Vercel the API is on the same address, so any old
+// VITE_API_URL is ignored. With the API hosted elsewhere, set VITE_API_URL.
+import { API_ON_VERCEL } from "../config";
+
+const BASE = API_ON_VERCEL ? "" : import.meta.env.VITE_API_URL || "";
 const TOKEN_KEY = "lm_token";
 
 function getToken() {

@@ -1,9 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { apiOnVercel } from "./scripts/vercel-env.mjs";
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // True when this build ships with the API on the same Vercel address.
+  define: { __API_ON_VERCEL__: JSON.stringify(apiOnVercel()) },
   server: {
     port: 5173,
     proxy: {

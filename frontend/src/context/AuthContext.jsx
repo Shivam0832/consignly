@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, TOKEN_KEY } from "../api/client";
+import { DEMO_PAUSED } from "../config";
 
 const AuthContext = createContext(null);
 
@@ -19,7 +20,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) {
+    if (!token || DEMO_PAUSED) {
       setLoading(false);
       return;
     }
