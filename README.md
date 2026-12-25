@@ -1,9 +1,30 @@
-# Consignly — Last-Mile Delivery Tracker
+# Consignly: last-mile delivery tracker
 
-A full-stack delivery management platform: customers place orders with an
-auto-calculated charge, admins configure zones/pricing and assign agents
-(manually or automatically), agents update delivery status, and customers
-get notified and can track every step — with a fully immutable audit trail.
+[![CI](https://github.com/Shivam0832/consignly/actions/workflows/ci.yml/badge.svg)](https://github.com/Shivam0832/consignly/actions/workflows/ci.yml)
+
+A full-stack delivery platform with separate customer, agent and admin consoles. Customers get a price and book, admins set zones and pricing and assign agents by hand or automatically, and agents move each parcel through a fixed set of stages. Every status change is kept in an append-only history.
+
+**Stack:** React, Vite, Node.js, Express, Sequelize, PostgreSQL (SQLite for local use), JWT
+
+**Highlights**
+
+- 25 REST endpoints with role-based access checked on the server
+- One rate engine for both the quote and the final charge, so the two can't differ
+- Automatic assignment to the nearest available agent by GPS, falling back to the least busy
+- Order changes and their history entry saved in one database transaction
+- API tests run on every push
+
+> **Live demo:** the [home page](https://consignly.vercel.app) is up. Signing in, booking and tracking are paused because the API has used its free hosting hours. The full app runs locally with the steps below.
+
+## Screenshots
+
+| Admin overview | Order tracking |
+|---|---|
+| ![Admin overview with order counts and a daily chart](docs/screenshots/admin-overview.png) | ![Order page showing the parcel route and status history](docs/screenshots/order-tracking.png) |
+| **Order management** | **Agent view on a phone** |
+| ![Order list with filters](docs/screenshots/admin-orders.png) | <img src="docs/screenshots/agent-phone.png" alt="Agent job list on a phone" width="260"> |
+
+## Project layout
 
 ```
 lastmile/
@@ -14,13 +35,13 @@ lastmile/
 
 A separate **[SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md)** covers the rate
 engine, zone detection, auto-assignment, and failed-delivery handling in
-more depth (≤800 words, as required by the brief).
+more depth.
 
 ---
 
-## 1. Quick start (local)
+## Quick start (local)
 
-Requirements: Node.js 18+, npm. No external services required — SQLite and
+Requirements: Node.js 20.19+ (or 22.12+), npm. No external services required — SQLite and
 console-logged notifications work out of the box.
 
 ### Backend
@@ -64,25 +85,18 @@ auto-assignment "widen search" fallback described in SYSTEM_DESIGN.md).
 
 ---
 
-## 2. Deploying (Render / Railway / Vercel or similar)
+## Deploying (Render / Railway / Vercel or similar)
 
 The app is two independently-deployable services.
-> ## 🔗 Live Demo & Quick Access
-> **Live app:** https://consignly.vercel.app
-> **Backend API:** https://consignly.onrender.com/api/health 
->
-> **Demo logins** (password for all: `password123`)
-> | Role | Email |
-> |---|---|
-> | Admin | `admin@lastmile.com` |
-> | Agent | `agent1@lastmile.com` |
-> | Customer | `customer@lastmile.com` |
->
-> ⚠️ Backend is on Render's free tier — it sleeps after ~15 min idle. First request after that may take 30–50 seconds to wake up. This is expected, not a bug.
->
-> **Suggested demo flow:** log in as customer → place an order (pickup `110001`, drop `560001`) → log in as admin → auto-assign the order → log in as the assigned agent → progress it through Picked Up → In Transit → Delivered → log back in as customer to see the tracking timeline update.
+### Pausing and restoring the hosted demo
 
----
+Production builds of the frontend show the home page and a "demo is paused" screen unless
+`VITE_BACKEND_ONLINE=true` is set. To bring the full demo back: start the API, set
+`VITE_BACKEND_ONLINE=true` and `VITE_API_URL` in the frontend host, and redeploy.
+
+Suggested demo flow: log in as the customer and place an order (pickup `110001`, drop `560001`),
+log in as the admin and auto-assign it, log in as the assigned agent and move it through to
+Delivered, then open it again as the customer to see the full timeline.
 
 ### Backend (Render / Railway)
 
@@ -114,17 +128,15 @@ The app is two independently-deployable services.
 1. Create a new **Static Site** / **Vite** project pointing at `frontend/`.
    - Build command: `npm install && npm run build`
    - Output directory: `dist`
-   - Environment variable: `VITE_API_URL=https://lastmile-api.onrender.com`
-     (the deployed backend URL from above — no trailing slash).
+   - Environment variables: `VITE_API_URL=https://lastmile-api.onrender.com`
+     (the deployed backend URL from above, no trailing slash) and `VITE_BACKEND_ONLINE=true`.
 2. Deploy. The frontend calls `${VITE_API_URL}/api/...` directly in
    production (see `frontend/src/api/client.js`), so no proxy config is
-   needed once this variable is set.
-
-That's the whole deployment — two services, one shared env var.
+   needed once these are set.
 
 ---
 
-## 3. Database schema
+## Database schema
 
 Modeled with Sequelize (`backend/src/models/`), portable between SQLite
 (dev) and Postgres (prod) via a single `DB_DIALECT` env var — no code
@@ -173,7 +185,7 @@ has many `TrackingHistory` rows (the immutable audit trail) and many
 
 ---
 
-## 4. Rate calculation logic
+## Rate calculation logic
 
 Implemented once, in `backend/src/utils/rateEngine.js`, and used by *both*
 the price-preview endpoint and order creation — so the quoted price and the
@@ -202,7 +214,7 @@ Every number above comes from the database (`RateCard`, `CodSurcharge`,
 
 ---
 
-## 5. API reference
+## API reference
 
 Base URL: `/api`. All endpoints except `/auth/register` and `/auth/login`
 require `Authorization: Bearer <token>`.
@@ -253,7 +265,7 @@ require `Authorization: Bearer <token>`.
 
 ---
 
-## 6. Order status lifecycle
+## Order status lifecycle
 
 ```
 PLACED → ASSIGNED → PICKED_UP → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED
@@ -278,7 +290,7 @@ only ever inserted, never updated or deleted, by any code path in the app.
 
 ---
 
-## 7. Notifications
+## Notifications
 
 `backend/src/utils/notify.js` sends an email (via `nodemailer`/SMTP, any
 free-tier provider — see `.env.example`) and logs an SMS line to the
@@ -291,18 +303,17 @@ external services set up.
 
 ---
 
-## 8. Design notes / trade-offs
+## Design notes / trade-offs
 
-- **Sequelize over Prisma:** built and tested with Sequelize (SQLite dev /
-  Postgres prod via one env var) after confirming it end-to-end in a fully
-  offline sandbox — every endpoint in this README was exercised by an
-  automated smoke test covering registration, quoting, order creation,
-  manual + auto assignment, the full status lifecycle, an illegal-transition
-  rejection, a failed→reschedule→reassign cycle, admin override, and
-  tracking-history integrity, before this was written up.
+- **Sequelize:** one model layer that runs on SQLite for local work and
+  Postgres in production, switched by a single environment variable.
 - **`sync()` instead of formal migrations:** appropriate for this project's
   scope; a growing production schema would move to `sequelize-cli`
   migrations without touching model code.
 - **SMS as a logging stub:** keeps the whole flow runnable with zero paid
   services while leaving a single, obvious function (`sendSms`) to wire up
   a real provider.
+
+## License
+
+[MIT](LICENSE)

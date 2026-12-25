@@ -3,6 +3,7 @@ import { Calculator, Route, ShieldCheck } from "lucide-react";
 import PublicNav from "../components/PublicNav";
 import TrackForm from "../components/TrackForm";
 import Waybill from "../components/Waybill";
+import { DEMO_PAUSED, REPO_URL } from "../config";
 
 // A sample parcel for the hero, so visitors see exactly what tracking looks like.
 const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
@@ -29,11 +30,25 @@ export default function Landing() {
         <div>
           <h1>Every parcel, door to door, in plain sight.</h1>
           <p className="lede">Get a price before you book, watch your parcel move across zones, and reschedule in a tap if a delivery is missed.</p>
-          <TrackForm />
-          <div className="hero-actions">
-            <Link to="/register" className="btn btn-primary btn-lg">Book a delivery</Link>
-            <Link to="/login" className="btn btn-quiet btn-lg">Sign in</Link>
-          </div>
+          {DEMO_PAUSED ? (
+            <>
+              <div className="notice notice-tape" role="status" style={{ marginTop: 24 }}>
+                <span className="grow">The live demo is paused: its free API hours are used up for now. The code and screenshots are on GitHub.</span>
+              </div>
+              <div className="hero-actions">
+                <a href={REPO_URL} className="btn btn-primary btn-lg">View the code</a>
+                <a href={`${REPO_URL}#screenshots`} className="btn btn-quiet btn-lg">See screenshots</a>
+              </div>
+            </>
+          ) : (
+            <>
+              <TrackForm />
+              <div className="hero-actions">
+                <Link to="/register" className="btn btn-primary btn-lg">Book a delivery</Link>
+                <Link to="/login" className="btn btn-quiet btn-lg">Sign in</Link>
+              </div>
+            </>
+          )}
         </div>
         <div aria-label="Example of a tracked parcel">
           <Waybill order={SAMPLE} from="Connaught Place, New Delhi" to="Ashok Nagar, Bengaluru" />
