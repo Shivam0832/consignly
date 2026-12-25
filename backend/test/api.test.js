@@ -10,6 +10,7 @@ process.env.DB_DIALECT = "sqlite";
 process.env.SQLITE_STORAGE = DB_FILE;
 process.env.JWT_SECRET = "test-secret-that-is-long-enough-123";
 process.env.AUTH_RATE_LIMIT = "1000";
+const TEST_PASSWORD = "only-for-these-tests";
 
 const request = require("supertest");
 const bcrypt = require("bcryptjs");
@@ -21,7 +22,7 @@ const tokens = {};
 let north;
 
 async function login(email) {
-  const res = await api.post("/api/auth/login").send({ email, password: "password123" });
+  const res = await api.post("/api/auth/login").send({ email, password: TEST_PASSWORD });
   assert.equal(res.status, 200, res.text);
   return res.body.token;
 }
@@ -51,7 +52,7 @@ before(async () => {
     { orderType: "B2C", zoneType: "INTER", baseCharge: 50, ratePerKg: 25 },
   ]);
   await CodSurcharge.create({ orderType: "B2C", type: "FLAT", value: 20 });
-  const password = await bcrypt.hash("password123", 10);
+  const password = await bcrypt.hash(TEST_PASSWORD, 10);
   await User.bulkCreate([
     { name: "Admin", email: "admin@test.com", password, role: "ADMIN" },
     { name: "Agent One", email: "agent1@test.com", password, role: "AGENT", homeZoneId: north.id },
@@ -71,7 +72,7 @@ after(async () => {
 });
 
 test("login is case-insensitive on email", async () => {
-  const res = await api.post("/api/auth/login").send({ email: "  Admin@Test.COM ", password: "password123" });
+  const res = await api.post("/api/auth/login").send({ email: "  Admin@Test.COM ", password: TEST_PASSWORD });
   assert.equal(res.status, 200);
 });
 

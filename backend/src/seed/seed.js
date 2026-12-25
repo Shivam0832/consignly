@@ -4,6 +4,7 @@
  * synced tables on boot)
  */
 require("dotenv").config();
+const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const { sequelize, Zone, Area, RateCard, CodSurcharge, User } = require("../models");
 
@@ -17,15 +18,24 @@ async function upsertByWhere(Model, where, defaults, createOnly = {}) {
   return row;
 }
 
+const MIN_PASSWORD = 8;
+const chosenPassword = process.env.SEED_PASSWORD || "";
+
 /**
- * Demo users get the demo password only when first created. Re-running the
- * seed (e.g. on every deploy) never resets a password someone has changed.
+ * With SEED_PASSWORD set, the demo accounts always use it, so changing the
+ * value and re-running the seed changes their password. Without it, new
+ * accounts get a random password and existing accounts are left alone.
  */
 function seedUser(email, fields, pass) {
-  return upsertByWhere(User, { email }, fields, { password: pass });
+  return chosenPassword
+    ? upsertByWhere(User, { email }, { ...fields, password: pass })
+    : upsertByWhere(User, { email }, fields, { password: pass });
 }
 
 async function main() {
+  if (chosenPassword && chosenPassword.length < MIN_PASSWORD) {
+    throw new Error(`SEED_PASSWORD must be at least ${MIN_PASSWORD} characters`);
+  }
   // Schema is expected to already exist (via `npm run db:sync`); this is a
   // no-op safety net for a completely fresh checkout, not a migration step.
   await sequelize.sync();
@@ -62,7 +72,9 @@ async function main() {
   await upsertByWhere(CodSurcharge, { orderType: "B2B" }, { type: "PERCENT", value: 2 });
 
   // ---------- Users ----------
-  const pass = await bcrypt.hash("password123", 10);
+  const isNew = !(await User.findOne({ where: { email: "admin@lastmile.com" } }));
+  const plain = chosenPassword || crypto.randomBytes(9).toString("base64url");
+  const pass = await bcrypt.hash(plain, 10);
 
   await seedUser("admin@lastmile.com", { name: "Admin User", role: "ADMIN", phone: "9000000001" }, pass);
 
@@ -80,7 +92,9 @@ async function main() {
 
   console.log("Seed complete.");
   console.log("-----------------------------------------");
-  console.log("Login credentials (password for all: password123)");
+  if (chosenPassword) console.log("Demo accounts use the password in SEED_PASSWORD.");
+  else if (isNew) console.log(`Demo accounts created with a random password: ${plain}`);
+  else console.log("Existing demo accounts kept their password. Set SEED_PASSWORD to change it.");
   console.log("Admin:    admin@lastmile.com");
   console.log("Agent:    agent1@lastmile.com (North Zone)");
   console.log("Agent:    agent2@lastmile.com (South Zone)");

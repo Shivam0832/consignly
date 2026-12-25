@@ -48,7 +48,7 @@ console-logged notifications work out of the box.
 
 ```bash
 cd backend
-cp .env.example .env          # defaults work as-is for local dev
+cp .env.example .env          # then set SEED_PASSWORD, the password for the demo logins
 npm install
 npm run db:sync               # creates all tables
 npm run seed                  # seeds zones, rate cards, and demo logins
@@ -70,7 +70,7 @@ npm run dev                   # http://localhost:5173 (proxies /api to :4000)
 ```
 
 Open `http://localhost:5173` and log in with any of the seeded accounts
-(password for all: `password123`):
+(they all use the `SEED_PASSWORD` you set in `backend/.env`):
 
 | Role     | Email                  | Notes                        |
 |----------|-------------------------|-------------------------------|
@@ -104,8 +104,8 @@ Delivered, then open it again as the customer to see the full timeline.
 2. Create a new **Web Service** pointing at `backend/`.
    - Build command: `npm install`
    - Start command: `npm run db:sync && npm run seed && npm start`
-     (safe to keep: the seed only creates missing demo data and never resets
-     a password that has been changed).
+     (safe to keep: the seed only fills in missing demo data. The demo accounts
+     always use `SEED_PASSWORD` when it is set).
    - Add environment variables from `.env.example`. For a real deployment,
      set:
      ```
@@ -113,6 +113,7 @@ Delivered, then open it again as the customer to see the full timeline.
      DATABASE_URL=<your managed Postgres URL>
      PG_SSL=true
      JWT_SECRET=<a long random string>   # openssl rand -hex 32
+     SEED_PASSWORD=<a private password>  # for the demo accounts, admin included
      NODE_ENV=production                  # refuses to boot with a weak secret
      CORS_ORIGIN=https://your-frontend.vercel.app
      ```
